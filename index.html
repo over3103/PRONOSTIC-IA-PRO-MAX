@@ -32,7 +32,7 @@ label{display:block;font-size:12px;color:var(--muted);margin:10px 0 5px}input,se
 <section class="card"><h2>Transparence et utilisation responsable</h2><p class="hint">Les informations dépendent de la couverture de l'API et de votre forfait. Les analyses ne remplacent pas une vérification des compositions officielles, absences et cotes. Les paris comportent un risque de perte financière. PRONOSTIC IA PRO MAX ne promet aucun gain.</p></section></main>
 <footer>PRONOSTIC IA PRO MAX • Interface premium • Données fournies par API-Football</footer>
 <script>
-const API_BASE = "https://REMPLACEZ-PAR-URL-WORKER";
+const API_BASE = "https://pronostic-api-backend.tekiowell.workers.dev";
 const $=id=>document.getElementById(id); let loaded=[];
 const today=new Date(); const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
 $('date').value=iso(today);
