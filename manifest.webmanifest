@@ -1,0 +1,9 @@
+{
+  "name": "PRONOSTIC IA PRO MAX",
+  "short_name": "PIMAX",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "description": "Plateforme d'analyse footballistique et de suivi des rencontres."
+}
