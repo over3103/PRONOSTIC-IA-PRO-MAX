@@ -1,53 +1,74 @@
 name: Android CI
 
 on:
-  push:
-    paths:
-      - 'PRONOSTIC_IA_PRO_MAX_ANDROID.zip'
-      - '.github/workflows/android-ci.yml'
-  workflow_dispatch:
+push:
+paths:
+- 'PRONOSTIC_IA_PRO_MAX_ANDROID.zip'
+- '.github/workflows/android-ci.yml'
+workflow_dispatch:
 
 permissions:
-  contents: read
+contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+build:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - name: Extract Android project
-        run: |
-          unzip -o PRONOSTIC_IA_PRO_MAX_ANDROID.zip -d .
+  - name: Set up Java 17
+    uses: actions/setup-java@v4
+    with:
+      distribution: temurin
+      java-version: '17'
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
+  - name: Set up Android SDK
+    uses: android-actions/setup-android@v3
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+  - name: Install Android SDK packages
+    run: |
+      sdkmanager --licenses
+      sdkmanager \
+        "platform-tools" \
+        "platforms;android-35" \
+        "build-tools;35.0.0"
 
-      - name: Install Android packages
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+  - name: Extract Android project
+    run: |
+      mkdir -p "$RUNNER_TEMP/android-project"
+      unzip -o PRONOSTIC_IA_PRO_MAX_ANDROID.zip \
+        -d "$RUNNER_TEMP/android-project"
 
-      - name: Install Gradle
-        run: |
-          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
-          unzip -q gradle-8.9-bin.zip -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
+  - name: Locate Android project
+    run: |
+      PROJECT_DIR=$(dirname "$(find "$RUNNER_TEMP/android-project" \
+        -name settings.gradle -o -name settings.gradle.kts | head -n 1)")
 
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
+      if [ -z "$PROJECT_DIR" ] || [ "$PROJECT_DIR" = "." ]; then
+        echo "ERREUR : settings.gradle introuvable."
+        find "$RUNNER_TEMP/android-project" -maxdepth 4 -type f
+        exit 1
+      fi
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: PRONOSTIC-IA-PRO-MAX-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+      echo "Projet trouvé : $PROJECT_DIR"
+
+  - name: Install Gradle
+    run: |
+      wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
+      unzip -q gradle-8.9-bin.zip -d "$RUNNER_TEMP"
+      echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
+
+  - name: Build Android APK
+    run: |
+      cd "$PROJECT_DIR"
+      gradle --no-daemon assembleDebug
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: PRONOSTIC-IA-PRO-MAX-APK
+      path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
